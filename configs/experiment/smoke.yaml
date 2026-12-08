@@ -1,0 +1,18 @@
+# @package _global_
+# End-to-end check on the real data: 8 cases, 2 epochs that start from the shipped weights.
+name: smoke
+
+data:
+  train_cases: [1, 4, 5, 7]
+  val_cases: [2, 22]
+  test_cases: [3, 9]
+  workers: 4
+
+model:
+  init: weights/metacad.npz
+  weights: null
+
+optimization:
+  epochs: 2
+  val_every: 1
+  log_every: 1

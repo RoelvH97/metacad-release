@@ -1,0 +1,89 @@
+# MetaCAD, the model of the paper (all settings; shipped weights). Hydra config: every value can be set on the command
+# line (mode=train data.batch_size=2), and experiment=<name> applies configs/experiment/<name>.yaml on top of this file.
+defaults:
+  - _self_
+  - experiment: null
+  - override hydra/hydra_logging: none    # runs print to stdout: Hydra leaves the logging of Python as it is
+  - override hydra/job_logging: none
+
+mode: test                    # preprocess | train | test | evaluate
+name: metacad                 # outputs go to <root_dir>/outputs/<name>/
+root_dir: .
+seed: 42                      # initialization and batches
+
+data:
+  imagecas_dir: ???           # /path/to/ImageCAS
+  imagecas_x_dir: ???         # /path/to/ImageCAS-X_dataset
+  cache_dir: ???              # folder of the preprocessed caches
+  train_cases: null           # lists of case ids; null takes the ImageCAS-X split
+  val_cases: null
+  test_cases: null
+  roi_radius_mm: 8.0          # region around the centerline that is used
+  overwrite: false            # preprocess: rewrite existing caches
+  pools:                      # cached point pools of a case
+    seed: 0
+    n_tube: 200000
+    n_near: 200000
+    n_surf: 100000
+    near_sigmas_mm: [0.25, 1.0]
+  spacing_mm: 2.0             # token spacing along the centerline
+  t_max: 528                  # maximum number of tokens of a scan
+  k_sa: 4
+  coord_scale_mm: 10.0        # model unit = 10 mm
+  hu_window: [-200, 1500]
+  r_near_mm: 2.0
+  near_frac: 0.5
+  n_in: 16384                 # image points of an inner step
+  inner_draws: 5              # inner steps, each with its own draw
+  n_bright: 2048
+  bright_r_mm: 4.0
+  bright_q: 0.01
+  n_out: 8192                 # points of the outer loss: image, SDF, on-surface, centerline
+  n_sdf: 16384
+  n_surf: 1024
+  n_cl: 2048
+  jitter:                     # perturbation of the token poses during training
+    prob: 1.0
+    frag_mm: 1.0
+    tok_mm: 1.0
+    max_mm: 3.0
+    tilt_deg: 10.0
+  batch_size: 4               # scans per batch
+  workers: 8                  # processes for preprocessing and evaluation, threads that draw the training batches
+
+model:
+  latent_dim: 64
+  model_dim: 128
+  n_heads: 4
+  nearest_k: 8                # tokens read by a query
+  freq_q: 1.0
+  freq_v: 3.0
+  window: 0.2                 # width of the Gaussian window (cm)
+  value_shift: 0.05           # bounds of the offset (cm) and of the scale factor that a token applies to its value frame
+  value_scale: 0.1
+  init: null                  # parameter file that training starts from; null trains from scratch
+  weights: weights/metacad.npz    # parameter file for test; null takes outputs/<name>/params.npz
+
+optimization:
+  epochs: 400
+  lr: 1e-4
+  muon_rms: 0.2
+  grad_clip: 1.0
+  inner_lr_ctx: 0.01          # initial step sizes of the inner loop (tokens, global latent)
+  inner_lr_glob: 1e-4
+  meta_lr: 1e-3               # learning rate of the step sizes
+  meta_lr_clip: [1e-6, 10.0]
+  lambda_sdf: 1.0             # weights of the SDF, clDepth and eikonal terms
+  sdf_clamp: 100.0
+  lambda_cl: 1.0
+  lambda_eik: 0.1
+  n_eik: 4096
+  val_every: 10               # epochs
+  log_every: 10               # steps
+
+hydra:
+  run:
+    dir: ${root_dir}/outputs/${name}
+  output_subdir: .hydra/${mode}    # the composed config and the command-line overrides of the last run of each mode
+  job:
+    chdir: false

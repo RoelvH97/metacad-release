@@ -1,0 +1,13 @@
+.venv
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# local outputs / logs
+outputs/
+runs/
+slurm-*.log
+
+# local project notes
+TODO.md
