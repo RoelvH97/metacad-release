@@ -101,7 +101,7 @@ The code runs on Linux with one NVIDIA GPU (CUDA 12) and is managed by [uv](http
 are pinned in `uv.lock` (Python 3.12, JAX 0.11.2, Flax 0.12.10, Optax 0.2.8).
 
 ```bash
-git clone <repository url> metacad
+git clone https://github.com/RoelvH97/metacad-release.git metacad
 cd metacad
 uv sync
 ```
@@ -121,9 +121,16 @@ About 9 minutes on a GPU (A100: 8 min, A40: 9.5 min) and 12 minutes on 8 CPU cor
 
 ## Datasets
 
-- **ImageCAS** (Zeng et al., 2023): 1,000 CCTA scans, `<id>.img.nii.gz`.
-- **ImageCAS-X** (Bransby et al., 2026): lumen annotations, surfaces, centerlines and the train / val / test split
-  (560 / 80 / 160) for the 800 ImageCAS scans of diagnostic quality.
+- **ImageCAS** ([Zeng et al., 2023](https://doi.org/10.1016/j.compmedimag.2023.102287)): 1,000 CCTA scans,
+  `<id>.img.nii.gz`. Download from [Kaggle](https://www.kaggle.com/datasets/xiaoweixumedicalai/imagecas); see also the
+  [ImageCAS repository](https://github.com/XiaoweiXu/ImageCAS-A-Large-Scale-Dataset-and-Benchmark-for-Coronary-Artery-Segmentation-based-on-CT).
+- **ImageCAS-X** ([Bransby et al., 2026](https://arxiv.org/abs/2608.30404)): lumen annotations, surfaces, centerlines
+  and the train / val / test split (560 / 80 / 160) for the 800 ImageCAS scans of diagnostic quality. Download from
+  [Zenodo](https://doi.org/10.5281/zenodo.21887809); see also the [project page](https://kitbransby.github.io/ImageCAS-X/).
+  The CT volumes are not included; they come from ImageCAS.
+- **ASOCA** ([Gharleghi et al., 2023](https://doi.org/10.1038/s41597-023-02016-2)): 40 CCTA scans with lumen
+  annotations, used only as an external test set. Download from the
+  [UK Data Service](https://doi.org/10.5255/UKDA-SN-855916); see also the [challenge page](https://asoca.grand-challenge.org/).
 
 Expected layout (the CT volumes may also lie directly in `ImageCAS/`):
 
@@ -348,7 +355,7 @@ V, F, info = mesh_lumen(field, c["centerline"], c["ijk"], c["affine"], c["roi_ra
 ```bibtex
 @article{metacad,
   title  = {Staying off-grid: Meta-learned optimization encoders for simulation-ready arterial tree meshes from CT},
-  author = {Anonymous},
+  author = {van Herten, Rudolf L. M. and Feldman, Paula and Ben Haddou, Soufiane and I{\v{s}}gum, Ivana and Paetzold, Johannes C.},
   note   = {Under review},
   year   = {2026}
 }
