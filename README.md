@@ -39,6 +39,14 @@ altogether:
    refinement, which only asks the field for its value at points. All triangles meet a 30° angle bound, and bifurcations
    are part of one surface.
 
+![MetaCAD: decoder and test-time inference](assets/method.png)
+
+*(a) The decoder (items 1 and 2): a query point is expressed in the local frame of each of its nearest tokens and
+attends to them; the output is the image intensity and the signed distance at that point. (b) Inference (item 3): the
+latents are fitted to the CT image by gradient steps on the image loss alone; the decoded image and lumen surface are shown
+from the learned initial latents (k = 0) to the last step (k = 5). The reference geometry enters only the outer loss of
+meta-training.*
+
 A mesh is called **simulation-ready** if, without any repair, every inlet and outlet can be opened and capped at its
 centerline landmark, each coronary tree is one connected body, and TetGen meshes the enclosed volume.
 
