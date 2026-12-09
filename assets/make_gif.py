@@ -24,7 +24,9 @@ from utils.cfd import make_cfd_surface  # noqa: E402
 from utils.io import polydata  # noqa: E402
 from utils.mesher import mesh_lumen  # noqa: E402
 
-SIZE, BAND = (640, 560), 72  # frame size and the height of the caption band above the view, in pixels
+SIZE, BAND = (960, 560), 72  # frame size and the height of the caption band above the view, in pixels
+PANEL = SIZE[0] // 2         # width of the image panel (left) and of the geometry panel (right) in the split view
+DISPLAY_HU = (-100.0, 700.0)  # grey window of the CT and decoded-intensity panels
 WALL, INLET, OUTLET, TOKEN = (0.86, 0.33, 0.28), (0.98, 0.75, 0.18), (0.17, 0.42, 0.78), (0.25, 0.25, 0.25)
 
 
@@ -45,8 +47,17 @@ def latents(model, params, s):
     return out + [{"pose": s["pose"], **z}], losses
 
 
+def grey(y, hu_window):
+    """Model intensities (the HU window mapped to [-1, 1]) as grey levels in [0, 1] of DISPLAY_HU."""
+    lo, hi = hu_window
+    hu = lo + (np.asarray(y, np.float64) + 1) / 2 * (hi - lo)
+    return np.clip((hu - DISPLAY_HU[0]) / (DISPLAY_HU[1] - DISPLAY_HU[0]), 0, 1)
+
+
 class Scene:
-    """An off-screen VTK window with one camera (parallel projection) and a caption."""
+    """An off-screen VTK window with a caption and either one view or two side by side (parallel projection, one camera):
+    an image panel on the left (black; point samples drawn as a maximum-intensity projection) and the geometry on the
+    right."""
 
     def __init__(self, centre, half_height):
         self.renderer, self.window = vtk.vtkRenderer(), vtk.vtkRenderWindow()
@@ -54,7 +65,19 @@ class Scene:
         self.window.SetOffScreenRendering(1)
         self.window.SetSize(*SIZE)
         self.window.AddRenderer(self.renderer)
-        self.renderer.SetViewport(0, 0, 1, 1 - BAND / SIZE[1])
+        self.image = vtk.vtkRenderer()
+        self.image.SetBackground(0, 0, 0)
+        self.image.SetActiveCamera(self.renderer.GetActiveCamera())
+        self.labels = []
+        for r, rgb in ((self.image, (0.95, 0.95, 0.95)), (self.renderer, (0.1, 0.1, 0.1))):
+            t = vtk.vtkTextActor()
+            t.GetTextProperty().SetFontSize(15)
+            t.GetTextProperty().SetColor(*rgb)
+            t.SetPosition(12, 10)
+            r.AddViewProp(t)
+            self.labels.append(t)
+        self.mip, self.split = None, None
+        self.layout(False)
         caption = vtk.vtkRenderer()
         caption.SetBackground(1, 1, 1)
         caption.SetViewport(0, 1 - BAND / SIZE[1], 1, 1)
@@ -69,6 +92,40 @@ class Scene:
             t.SetPosition(16, y)
             caption.AddViewProp(t)
             self.text.append(t)
+
+    def layout(self, split):
+        if split == self.split:
+            return
+        top = 1 - BAND / SIZE[1]
+        self.renderer.SetViewport(0.5 if split else 0.0, 0, 1, top)
+        if split:
+            self.image.SetViewport(0, 0, 0.5, top)
+            self.window.AddRenderer(self.image)
+        else:
+            self.window.RemoveRenderer(self.image)
+            self.mip = None
+            for t in self.labels:
+                t.SetInput("")
+        self.split = split
+
+    def samples(self, P, g, label_image="", label_geometry=""):
+        """Points P (n, 3, RAS mm) with grey levels g in the image panel, the brightest in front (maximum-intensity
+        projection), with the same camera as the geometry."""
+        w, h = PANEL, SIZE[1] - BAND
+        m = vtk.vtkMatrix4x4()
+        m.DeepCopy(self.renderer.GetActiveCamera().GetCompositeProjectionTransformMatrix(w / h, -1, 1))
+        M = np.array([[m.GetElement(i, j) for j in range(4)] for i in range(4)])
+        ndc = np.c_[P, np.ones(len(P))] @ M.T
+        col = np.round((ndc[:, 0] / ndc[:, 3] + 1) / 2 * w - 0.5).astype(int)
+        row = np.round((1 - ndc[:, 1] / ndc[:, 3]) / 2 * h - 0.5).astype(int)
+        img = np.zeros((h, w))
+        for dr, dc in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):             # a small cross per sample
+            r, c = row + dr, col + dc
+            ok = (r >= 0) & (r < h) & (c >= 0) & (c < w)
+            np.maximum.at(img, (r[ok], c[ok]), g[ok])
+        self.mip = np.round(255 * img).astype(np.uint8)
+        self.labels[0].SetInput(label_image)
+        self.labels[1].SetInput(label_geometry)
 
     def camera(self, azimuth=0.0, centre=None, half=None):
         # from the front of the patient (RAS: +y is anterior), head up, turned about the head-foot axis
@@ -130,7 +187,10 @@ class Scene:
         f.SetInput(self.window)
         f.Update()
         nx, ny, _ = f.GetOutput().GetDimensions()
-        return vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(ny, nx, -1)[::-1, :, :3].copy()
+        img = vtk_to_numpy(f.GetOutput().GetPointData().GetScalars()).reshape(ny, nx, -1)[::-1, :, :3].copy()
+        if self.split and self.mip is not None:
+            img[BAND:, :PANEL] = np.maximum(img[BAND:, :PANEL], self.mip[:, :, None])
+        return img
 
 
 if __name__ == "__main__":
@@ -142,7 +202,8 @@ if __name__ == "__main__":
     model, params = build_model(config_m), load_params(config_m["weights"])
     fit, query = make_fit(model)
     c = CaseStore(config_d).load(cid)
-    s = to_device(sample_case(c, config_d, np.random.default_rng([12345, cid])), FIT_KEYS)
+    sample = sample_case(c, config_d, np.random.default_rng([12345, cid]))
+    s = to_device(sample, FIT_KEYS)
     zs, losses = latents(model, params, s)
     z, _ = fit(params, s)
     print("latents against the inner loop of the model:", max(float(jnp.abs(zs[-1][n] - z[n]).max()) for n in ("ctx", "glob")), flush=True)
@@ -157,22 +218,41 @@ if __name__ == "__main__":
     cfd = make_cfd_surface(V, F, cl)
     kinds = np.array([WALL] + [INLET if p["kind"] == "inlet" else OUTLET for p in cfd["planes"]])
 
+    # the CT voxels of the inner steps (one draw each) and the decoded intensity there; PSNR at the held-out voxels
+    scale, hu = config_d["coord_scale_mm"], config_d["hu_window"]
+    draws = [np.asarray(x) * scale + c["origin_mm"] for x in s["x_steps"]]
+    ct = [grey(y[:, 0], hu) for y in s["y_steps"]]
+    dec = [grey(np.concatenate([decode(model, params["model"], x, z, s)[:, 0] for x in s["x_steps"]]), hu) for z in zs]
+    psnr = [float(10 * np.log10(4.0 / np.mean((np.asarray(decode(model, params["model"], jnp.asarray(sample["x_out"]), z, s)[:, 0]) -
+                                               sample["y_out"][:, 0]) ** 2))) for z in zs]
+    print("PSNR at the held-out voxels per inner step:", [round(p, 2) for p in psnr], flush=True)
+
     # frames: (image, duration in ms)
-    tokens = c["pose"][:c["n_tokens"], :3] * config_d["coord_scale_mm"] + c["origin_mm"]
+    tokens = c["pose"][:c["n_tokens"], :3] * scale + c["origin_mm"]
     centre = 0.5 * (V.min(0) + V.max(0))
     half = 0.56 * max(np.ptp(V[:, 2]), np.ptp(V[:, :2], axis=0).max() * (SIZE[1] - BAND) / SIZE[0])
+    half2 = 0.56 * max(np.ptp(V[:, 2]), np.ptp(V[:, :2], axis=0).max() * (SIZE[1] - BAND) / PANEL)
     scene, frames = Scene(centre, half), []
-    scene.camera()
+    scene.layout(True)
+    scene.camera(half=half2)
 
     a = scene.points(tokens, 0.9, TOKEN)
-    frames.append((scene.frame("1  Latent tokens on the centerline", f"{c['n_tokens']} posed tokens, one every 2 mm"), 1800))
+    title = "1  Input: the CT image around the centerline"
+    for k in range(1, len(draws) + 1):
+        scene.samples(np.concatenate(draws[:k]), np.concatenate(ct[:k]), f"CT voxels, draws 1-{k}" if k > 1 else "CT voxels, draw 1",
+                      f"{c['n_tokens']} latent tokens, one every 2 mm")
+        line = f"{len(draws[0]):,} CT voxels within {config_d['roi_radius_mm']:g} mm, a fresh draw for each of the {len(draws)} inner steps"
+        frames.append((scene.frame(title, line), 2000 if k == len(draws) else 500))
     scene.clear(a)
+    P = np.concatenate(draws)
     for k, (Vk, Fk) in enumerate(meshes):
         a = scene.mesh(Vk, Fk, WALL)
+        scene.samples(P, dec[k], f"decoded intensity, PSNR {psnr[k]:.1f} dB", "decoded lumen surface")
         line = f"gradient step {k} of {len(meshes) - 1} on the CT values: no labels, 0.04 s in total"
         line = "learned initial latents: the same for every scan" if k == 0 else line
         frames.append((scene.frame("2  The latents are fitted to the image", line), 1500 if k in (0, len(meshes) - 1) else 700))
         scene.clear(a)
+    scene.layout(False)
 
     a = scene.mesh(V, F, WALL)
     for az in np.arange(0.0, 360.0, 9.0):
@@ -218,9 +298,9 @@ if __name__ == "__main__":
         scene.camera(face + az, inlet["center"], 8.0)
         frames.append((scene.frame(title, "flat caps close the inlets (yellow) and outlets (blue)"), 70))
 
-    # one palette for all frames keeps the file small (from the first, a middle and the last frame: all colours occur)
+    # one palette for all frames keeps the file small (from the last frames of steps 1 and 2, a middle and the last frame: all colours occur)
     images = [Image.fromarray(f) for f, _ in frames]
-    palette = Image.fromarray(np.concatenate([frames[k][0] for k in (0, len(frames) // 2, -1)])).quantize(128, method=Image.Quantize.MEDIANCUT)
+    palette = Image.fromarray(np.concatenate([frames[k][0] for k in (4, 10, len(frames) // 2, -1)])).quantize(128, method=Image.Quantize.MEDIANCUT)
     images = [im.quantize(palette=palette, dither=Image.Dither.NONE) for im in images]
     out = join(dirname(abspath(__file__)), "metacad.gif")
     images[0].save(out, save_all=True, append_images=images[1:], duration=[d for _, d in frames], loop=0, optimize=True)

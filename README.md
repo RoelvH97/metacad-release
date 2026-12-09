@@ -7,10 +7,12 @@ smoothing and no mesh repair in between.
 
 ![MetaCAD on a test case](assets/metacad.gif)
 
-*One test scan of ImageCAS-X. (1) Latent tokens are placed along the centerline tree. (2) Five gradient steps fit the
-latents to the image; the lumen surface decoded after each step is shown. (3) The zero level set of the decoded
-signed-distance field is meshed by point queries, every triangle with a smallest angle of about 30°. (4) The mesh is clipped
-and capped at its inlets and outlets, ready for volume meshing.*
+*One test scan of ImageCAS-X. (1) The input: CT voxels drawn within 8 mm of the centerline, a fresh draw of 18,432 for
+each inner step (left, maximum-intensity projection), and latent tokens placed along the centerline tree (right). (2) Five
+gradient steps fit the latents to these CT values; after each step, the intensity decoded at the same voxels (left, PSNR at
+held-out voxels) and the decoded lumen surface (right). (3) The zero level set of the decoded signed-distance field is
+meshed by point queries, every triangle with a smallest angle of about 30°. (4) The mesh is clipped and capped at its
+inlets and outlets, ready for volume meshing.*
 
 ## Project Overview
 
@@ -347,8 +349,8 @@ V, F, info = mesh_lumen(field, c["centerline"], c["ijk"], c["affine"], c["roi_ra
   ragged field of a model after a few epochs from scratch this can take very long. `experiment=smoke` therefore
   starts its two epochs from the shipped weights (`model.init`).
 - The conversion of ASOCA to the layout above is not part of this repository.
-- The animation at the top is rendered by `uv run python assets/make_gif.py 252` (9 minutes on a
-  GPU; VTK needs an OpenGL context, off-screen through EGL).
+- The animation at the top is rendered by `uv run python assets/make_gif.py 252` (13 minutes on an
+  RTX 6000 GPU; VTK needs an OpenGL context, off-screen through EGL).
 
 ## Citation
 
