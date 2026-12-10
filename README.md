@@ -14,6 +14,9 @@ held-out voxels) and the decoded lumen surface (right). (3) The zero level set o
 meshed by point queries, every triangle with a smallest angle of about 30°. (4) The mesh is clipped and capped at its
 inlets and outlets, ready for volume meshing.*
 
+**[Interactive version](https://roelvh97.github.io/metacad-release/)**: step through the fit of four test scans in the
+browser, with the CT voxels, the decoded intensity and the decoded surface side by side in 3D.
+
 ## Project Overview
 
 Blood flow simulation in the coronary arteries requires a watertight surface mesh of the lumen, without
@@ -359,6 +362,10 @@ V, F, info = mesh_lumen(field, c["centerline"], c["ijk"], c["affine"], c["roi_ra
 - The conversion of ASOCA to the layout above is not part of this repository.
 - The animation at the top is rendered by `uv run python assets/make_gif.py 252` (13 minutes on an
   RTX 6000 GPU; VTK needs an OpenGL context, off-screen through EGL).
+- The interactive page is the folder `docs/` (static files; three.js 0.160.1 in `docs/vendor/`, MIT license). Its data
+  of one case, `docs/data/<case>.json` and `.bin`, is written by `uv run python assets/make_page.py <case>` (9 minutes
+  on a GPU); the cases shown are listed at the top of `docs/viewer.js`. To look at it locally:
+  `python -m http.server -d docs`.
 
 ## Citation
 

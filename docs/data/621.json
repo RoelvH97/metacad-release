@@ -1,0 +1,195 @@
+{
+ "case": 621,
+ "origin_mm": [
+  -108.13671886074027,
+  120.58984262678862,
+  44.45000179329611
+ ],
+ "step_mm": 0.0019049935149156939,
+ "hu_window": [
+  -200,
+  1500
+ ],
+ "roi_radius_mm": 8.0,
+ "voxels_per_step": 18432,
+ "tokens": 369,
+ "psnr": [
+  3.92,
+  19.29,
+  27.12,
+  30.4,
+  31.83,
+  32.57
+ ],
+ "dice": [
+  0.3244,
+  0.7683,
+  0.8492,
+  0.8999,
+  0.9179,
+  0.9265
+ ],
+ "faces": [
+  81460,
+  70890,
+  70000,
+  69888,
+  68824,
+  69608
+ ],
+ "capped": {
+  "faces": [
+   66045,
+   1630,
+   3499
+  ],
+  "inlets": 2,
+  "outlets": 12
+ },
+ "bytes": 5734332,
+ "arrays": {
+  "points": {
+   "dtype": "uint16",
+   "shape": [
+    92160,
+    3
+   ],
+   "offset": 0
+  },
+  "ct": {
+   "dtype": "uint8",
+   "shape": [
+    92160
+   ],
+   "offset": 552960
+  },
+  "decoded": {
+   "dtype": "uint8",
+   "shape": [
+    6,
+    92160
+   ],
+   "offset": 645120
+  },
+  "tokens": {
+   "dtype": "uint16",
+   "shape": [
+    369,
+    3
+   ],
+   "offset": 1198080
+  },
+  "capped_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    38414,
+    3
+   ],
+   "offset": 1200294
+  },
+  "capped_faces": {
+   "dtype": "uint16",
+   "shape": [
+    71174,
+    3
+   ],
+   "offset": 1430778
+  },
+  "surface0_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    40790,
+    3
+   ],
+   "offset": 1857822
+  },
+  "surface0_faces": {
+   "dtype": "uint16",
+   "shape": [
+    81460,
+    3
+   ],
+   "offset": 2102562
+  },
+  "surface1_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    35449,
+    3
+   ],
+   "offset": 2591322
+  },
+  "surface1_faces": {
+   "dtype": "uint16",
+   "shape": [
+    70890,
+    3
+   ],
+   "offset": 2804016
+  },
+  "surface2_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    35004,
+    3
+   ],
+   "offset": 3229356
+  },
+  "surface2_faces": {
+   "dtype": "uint16",
+   "shape": [
+    70000,
+    3
+   ],
+   "offset": 3439380
+  },
+  "surface3_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    34948,
+    3
+   ],
+   "offset": 3859380
+  },
+  "surface3_faces": {
+   "dtype": "uint16",
+   "shape": [
+    69888,
+    3
+   ],
+   "offset": 4069068
+  },
+  "surface4_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    34416,
+    3
+   ],
+   "offset": 4488396
+  },
+  "surface4_faces": {
+   "dtype": "uint16",
+   "shape": [
+    68824,
+    3
+   ],
+   "offset": 4694892
+  },
+  "surface5_vertices": {
+   "dtype": "uint16",
+   "shape": [
+    34808,
+    3
+   ],
+   "offset": 5107836
+  },
+  "surface5_faces": {
+   "dtype": "uint16",
+   "shape": [
+    69608,
+    3
+   ],
+   "offset": 5316684
+  }
+ }
+}

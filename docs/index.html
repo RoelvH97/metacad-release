@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetaCAD: the inner loop, step by step</title>
+<meta name="description" content="Interactive view of MetaCAD: latents on the coronary centerline are fitted to a CT scan by five gradient steps, and decode to a simulation-ready lumen mesh.">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+
+<header>
+  <h1>Staying off-grid with MetaCAD</h1>
+  <p class="subtitle">Meta-learned optimization encoders for simulation-ready arterial tree meshes from CT</p>
+  <p class="authors">Rudolf L. M. van Herten, Paula Feldman, Soufiane Ben Haddou, Ivana Išgum, Johannes C. Paetzold</p>
+  <p class="links">
+    <a class="button" href="https://github.com/RoelvH97/metacad-release">Code and weights</a>
+    <span class="muted">Paper under review</span>
+  </p>
+</header>
+
+<main>
+  <p class="lead">
+    MetaCAD has no image encoder and never sees a segmentation of the scan. It places latent tokens on the coronary
+    centerline and fits them to the CT values around it with five gradient steps. The same latents decode the lumen
+    surface. Below, the fit of four test scans can be followed step by step.
+  </p>
+
+  <section class="viewer" aria-label="Interactive viewer">
+    <div class="row cases" id="cases" role="group" aria-label="Scan"></div>
+
+    <div class="stage" id="stage">
+      <canvas id="canvas"></canvas>
+      <div class="panel dark"><span class="tag">CT image<small id="tag-ct"></small></span></div>
+      <div class="panel dark"><span class="tag">Decoded intensity<small id="tag-decoded"></small></span></div>
+      <div class="panel geo"><span class="tag">Decoded lumen surface<small id="tag-surface"></small></span></div>
+      <div class="status" id="status">Loading…</div>
+    </div>
+    <p class="hint">Drag to rotate, scroll or pinch to zoom, right-drag or two fingers to move. The three views share one camera.</p>
+
+    <div class="row">
+      <button id="play" class="button primary" type="button">Play the fit</button>
+      <div class="steps" id="steps" role="group" aria-label="Gradient step"></div>
+    </div>
+    <div class="row toggles">
+      <label><input type="checkbox" id="tokens"> latent tokens</label>
+      <label><input type="checkbox" id="wire"> triangles <span class="muted">(zoom in)</span></label>
+      <label><input type="checkbox" id="caps"> clip and cap <span class="swatch inlet"></span>inlets <span class="swatch outlet"></span>outlets</label>
+      <button id="reset" class="button" type="button">Reset view</button>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </section>
+
+  <section class="text">
+    <h2>What the three views show</h2>
+    <ol>
+      <li><strong>CT image (left).</strong> The only image data the model reads: the CT values at voxels drawn within
+        8&nbsp;mm of the centerline, a fresh draw for each gradient step. All draws are shown together, the brightest
+        voxel in front. The contrast-filled vessels are visible, and so are the neighbouring heart chambers.</li>
+      <li><strong>Decoded intensity (middle).</strong> What the decoder returns at the same voxels from the current
+        latents. Step 0 uses the learned initial latents, which are the same for every scan. Each gradient step lowers
+        the squared difference to the CT values, so this view approaches the left one.</li>
+      <li><strong>Decoded lumen surface (right).</strong> The same latents also decode a signed-distance field of the
+        lumen. Its zero level set is meshed by point queries of the field (Delaunay refinement), without a voxel grid,
+        smoothing or repair. After the last step the mesh can be clipped and capped at its inlets and outlets, ready
+        for volume meshing.</li>
+    </ol>
+
+    <h2>What is learned, and what is not used</h2>
+    <p>
+      The decoder (0.45&nbsp;M parameters), the initial latents and the step sizes are meta-learned through the five
+      steps, so that latents which explain the image also describe the lumen. The reference geometry enters only this
+      outer loss during training. At test time the latents come from the CT values and the centerline alone, in about
+      0.04&nbsp;s per scan. The centerline is an input: the method does not extract it.
+    </p>
+
+    <h2>About this page</h2>
+    <ul>
+      <li>The page replays stored results of the released code and weights; the model does not run in the browser.
+        Each surface was meshed offline from the field after that step.</li>
+      <li><strong>PSNR</strong> is that of the decoded intensity at voxels that the fit did not read.
+        <strong>Dice</strong> compares the decoded lumen with the ImageCAS-X reference at the voxels within 8&nbsp;mm of
+        the centerline; the reference is used here for this number only.</li>
+      <li>The scans are test cases of <a href="https://doi.org/10.1016/j.compmedimag.2023.102287">ImageCAS</a> with the
+        annotations of <a href="https://arxiv.org/abs/2608.30404">ImageCAS-X</a>. Grey window of the two image views:
+        −100 to 700&nbsp;HU.</li>
+    </ul>
+
+    <h2>Citation</h2>
+<pre>@article{metacad,
+  title  = {Staying off-grid: Meta-learned optimization encoders for simulation-ready arterial tree meshes from CT},
+  author = {van Herten, Rudolf L. M. and Feldman, Paula and Ben Haddou, Soufiane and I{\v{s}}gum, Ivana and Paetzold, Johannes C.},
+  note   = {Under review},
+  year   = {2026}
+}</pre>
+  </section>
+</main>
+
+<script type="module" src="viewer.js"></script>
+</body>
+</html>
