@@ -1,5 +1,7 @@
 # Staying off-grid with MetaCAD
 
+[![Interactive demo](https://img.shields.io/badge/Interactive_demo-github.io-blue?logo=github)](https://roelvh97.github.io/metacad-release/)
+
 Code and weights for the paper "Staying off-grid: Meta-learned optimization encoders for simulation-ready arterial tree
 meshes from CT" (under review). A coronary CT angiography (CCTA) scan and the centerlines of the coronary tree go in; a
 surface mesh of the coronary lumen that a flow solver accepts comes out. No voxelwise segmentation, no marching cubes, no
@@ -13,9 +15,6 @@ gradient steps fit the latents to these CT values; after each step, the intensit
 held-out voxels) and the decoded lumen surface (right). (3) The zero level set of the decoded signed-distance field is
 meshed by point queries, every triangle with a smallest angle of about 30°. (4) The mesh is clipped and capped at its
 inlets and outlets, ready for volume meshing.*
-
-**[Interactive version](https://roelvh97.github.io/metacad-release/)**: step through the fit of four test scans in the
-browser, with the CT voxels, the decoded intensity and the decoded surface side by side in 3D.
 
 ## Project Overview
 
